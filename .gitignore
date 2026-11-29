@@ -1,0 +1,15 @@
+.DS_Store
+
+# Gradle and Kotlin
+.gradle/
+.kotlin/
+build/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# Xcode
+DerivedData/
+xcuserdata/
+*.xcuserstate
