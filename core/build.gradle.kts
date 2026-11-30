@@ -15,6 +15,11 @@ kotlin {
     }
 
     sourceSets {
+        commonMain.dependencies {
+            implementation("com.squareup.okio:okio:3.17.0")
+            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
+        }
+
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
