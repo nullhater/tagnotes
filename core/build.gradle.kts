@@ -14,9 +14,15 @@ kotlin {
         }
     }
 
+    mingwX64 {
+        binaries.sharedLib {
+            baseName = rootProject.name
+        }
+    }
+
     sourceSets {
         commonMain.dependencies {
-            implementation("com.squareup.okio:okio:3.17.0")
+            implementation("com.squareup.okio:okio:3.18.2")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
         }
 

@@ -1,6 +1,9 @@
+# OS metadata
 .DS_Store
+Thumbs.db
+Desktop.ini
 
-# Gradle and Kotlin
+# Build outputs and Gradle/Kotlin caches
 .gradle/
 .kotlin/
 build/
@@ -8,6 +11,9 @@ build/
 # IntelliJ IDEA
 .idea/
 *.iml
+
+# Visual Studio
+.vs/
 
 # Xcode
 DerivedData/
