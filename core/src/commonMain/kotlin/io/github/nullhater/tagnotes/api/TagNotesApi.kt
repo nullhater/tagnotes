@@ -4,6 +4,7 @@ import io.github.nullhater.tagnotes.application.port.inbound.CreateNotePort
 import io.github.nullhater.tagnotes.application.port.inbound.DeleteNotesByNoteIdPort
 import io.github.nullhater.tagnotes.application.port.inbound.EditNotePort
 import io.github.nullhater.tagnotes.application.port.inbound.GetAllNotesPort
+import io.github.nullhater.tagnotes.application.port.inbound.GetAllTagsPort
 import io.github.nullhater.tagnotes.application.port.inbound.GetNoteByNoteIdPort
 import io.github.nullhater.tagnotes.application.port.inbound.GetNotesByTagsPort
 import io.github.nullhater.tagnotes.domain.NewNote
@@ -19,6 +20,7 @@ class TagNotesApi internal constructor(
     private val getNoteByNoteIdPort: GetNoteByNoteIdPort,
     private val getAllNotesPort: GetAllNotesPort,
     private val getNotesByTagsPort: GetNotesByTagsPort,
+    private val getAllTagsPort: GetAllTagsPort,
 ) {
     @Throws(Exception::class)
     fun createNote(text: String, tags: List<String>): NoteDto =
@@ -44,6 +46,8 @@ class TagNotesApi internal constructor(
     @Throws(Exception::class)
     fun listNotesByTags(tags: List<String>, pageNumber: Int, pageSize: Int): List<NoteDto> =
         getNotesByTagsPort.getByTags(tags.toTags(), Page(pageNumber, pageSize)).map(Note::toDto)
+
+    fun listTags(): List<String> = getAllTagsPort.getAll().map(Tag::value).sorted()
 }
 
 private fun List<String>.toTags(): Set<Tag> = mapTo(mutableSetOf(), ::Tag)

@@ -5,6 +5,7 @@ import io.github.nullhater.tagnotes.application.port.inbound.CreateNotePort
 import io.github.nullhater.tagnotes.application.port.inbound.DeleteNotesByNoteIdPort
 import io.github.nullhater.tagnotes.application.port.inbound.EditNotePort
 import io.github.nullhater.tagnotes.application.port.inbound.GetAllNotesPort
+import io.github.nullhater.tagnotes.application.port.inbound.GetAllTagsPort
 import io.github.nullhater.tagnotes.application.port.inbound.GetNoteByNoteIdPort
 import io.github.nullhater.tagnotes.application.port.inbound.GetNotesByTagsPort
 import io.github.nullhater.tagnotes.application.port.outbound.AppDataDirectoryPort
@@ -13,6 +14,7 @@ import io.github.nullhater.tagnotes.application.usecase.CreateNoteUseCase
 import io.github.nullhater.tagnotes.application.usecase.DeleteNotesByNoteIdUseCase
 import io.github.nullhater.tagnotes.application.usecase.EditNoteUseCase
 import io.github.nullhater.tagnotes.application.usecase.GetAllNotesUseCase
+import io.github.nullhater.tagnotes.application.usecase.GetAllTagsUseCase
 import io.github.nullhater.tagnotes.application.usecase.GetNoteByNoteIdUseCase
 import io.github.nullhater.tagnotes.application.usecase.GetNotesByTagsUseCase
 import io.github.nullhater.tagnotes.storage.FileNoteDataStorage
@@ -27,6 +29,7 @@ class TagNotesApp private constructor(noteService: NoteService) {
     val getNoteByNoteId: GetNoteByNoteIdPort = GetNoteByNoteIdUseCase(noteService)
     val getAllNotes: GetAllNotesPort = GetAllNotesUseCase(noteService)
     val getNotesByTags: GetNotesByTagsPort = GetNotesByTagsUseCase(noteService)
+    val getAllTags: GetAllTagsPort = GetAllTagsUseCase(noteService)
 
     val api = TagNotesApi(
         createNotePort = createNote,
@@ -35,6 +38,7 @@ class TagNotesApp private constructor(noteService: NoteService) {
         getNoteByNoteIdPort = getNoteByNoteId,
         getAllNotesPort = getAllNotes,
         getNotesByTagsPort = getNotesByTags,
+        getAllTagsPort = getAllTags,
     )
 
     companion object {

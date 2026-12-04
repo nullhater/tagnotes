@@ -66,6 +66,8 @@ class NoteService(
         return loadNotes(requestedPageIds)
     }
 
+    fun getAllTags(): Set<Tag> = notesMetadata.keys.toSet()
+
     private fun saveNote(
         note: Note,
         previousData: NoteData? = null,
