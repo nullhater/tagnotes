@@ -4,7 +4,7 @@ import io.github.nullhater.tagnotes.TagNotesApp
 import io.github.nullhater.tagnotes.api.NoteDto
 import io.github.nullhater.tagnotes.api.TagNotesApi
 
-// Keep collections and exceptions on the Kotlin side of the generated C API.
+// Adapt Kotlin collections and exceptions to the generated C API used by NotesStore.cpp.
 class WindowsTags {
     internal val values = mutableListOf<String>()
 

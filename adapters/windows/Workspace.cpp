@@ -1,4 +1,5 @@
 #include "NotesStore.h"
+#include "WindowsText.h"
 #include "WorkspaceStyle.h"
 
 #include <windows.h>
@@ -17,6 +18,8 @@ using tagnotes::Note;
 using tagnotes::NotesError;
 using tagnotes::NotesStore;
 using tagnotes::Tags;
+using tagnotes::windowsText;
+namespace strings = tagnotes::strings;
 namespace style = tagnotes::style;
 using style::Canvas;
 using style::Icon;
@@ -85,7 +88,7 @@ struct NoteText {
 
 std::wstring noteTitle(const NoteText& text) {
     const auto title = trim(text.title);
-    return title.empty() ? L"Без названия" : std::wstring(title);
+    return title.empty() ? windowsText()(strings::untitled) : std::wstring(title);
 }
 
 std::wstring_view preview(const NoteText& text) {
@@ -163,6 +166,7 @@ private:
     };
 
     HINSTANCE instance;
+    const tagnotes::WindowsText& localize = windowsText();
     style::WorkspaceStyle theme;
     HMODULE richEdit = LoadLibraryExW(L"Msftedit.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
     HWND window = nullptr;
@@ -211,24 +215,24 @@ private:
         constexpr DWORD rows = WS_TABSTOP | WS_VSCROLL | LBS_NOTIFY | LBS_NOINTEGRALHEIGHT |
                                LBS_OWNERDRAWFIXED | LBS_HASSTRINGS;
         brand = control(L"STATIC", L"Tagnotes", SS_NOPREFIX);
-        createButton = button(L"Новая заметка", newNote);
-        clearButton = button(L"Все заметки", clearFilters);
-        tagsLabel = control(L"STATIC", L"Теги", SS_NOPREFIX);
-        noTagsLabel = control(L"STATIC", L"Теги появятся после\nсохранения заметки", SS_NOPREFIX);
+        createButton = button(localize(strings::newNote), newNote);
+        clearButton = button(localize(strings::allNotes), clearFilters);
+        tagsLabel = control(L"STATIC", localize(strings::tags), SS_NOPREFIX);
+        noTagsLabel = control(L"STATIC", localize(strings::noTags), SS_NOPREFIX);
         filters = control(L"LISTBOX", L"", rows | LBS_MULTIPLESEL, filterList);
-        listTop = control(L"STATIC", L"Все заметки", SS_NOPREFIX | SS_CENTERIMAGE);
-        listHeading = control(L"STATIC", L"Заметки", SS_NOPREFIX);
+        listTop = control(L"STATIC", localize(strings::allNotes), SS_NOPREFIX | SS_CENTERIMAGE);
+        listHeading = control(L"STATIC", localize(strings::notes), SS_NOPREFIX);
         countLabel = control(L"STATIC", L"", SS_NOPREFIX);
-        filterHelp = control(L"STATIC", L"Любой выбранный тег", SS_NOPREFIX | SS_CENTERIMAGE);
-        resetButton = button(L"Сбросить", resetFilters);
+        filterHelp = control(L"STATIC", localize(strings::anySelectedTag), SS_NOPREFIX | SS_CENTERIMAGE);
+        resetButton = button(localize(strings::reset), resetFilters);
         filterStrip.window = panel(WS_HSCROLL);
         noteRows = control(L"LISTBOX", L"", rows, noteList);
         statusLabel = control(L"STATIC", L"", SS_NOPREFIX | SS_CENTERIMAGE | SS_ENDELLIPSIS);
         titleField = control(L"EDIT", L"", WS_TABSTOP | ES_AUTOHSCROLL, titleEdit);
-        SendMessageW(titleField, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(L"Заголовок"));
-        editorTagsLabel = control(L"STATIC", L"Теги", SS_NOPREFIX | SS_CENTERIMAGE);
+        SendMessageW(titleField, EM_SETCUEBANNER, TRUE, reinterpret_cast<LPARAM>(localize(strings::title)));
+        editorTagsLabel = control(L"STATIC", localize(strings::tags), SS_NOPREFIX | SS_CENTERIMAGE);
         noteStrip.window = panel(WS_HSCROLL);
-        noteStrip.trailing = button(L"Тег", openTagEditor, noteStrip.window);
+        noteStrip.trailing = button(localize(strings::tag), openTagEditor, noteStrip.window);
         constexpr DWORD editor = WS_TABSTOP | WS_VSCROLL | ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN;
         bodyField = control(richEdit ? MSFTEDIT_CLASS : L"EDIT", L"", editor, bodyEdit);
         if (richEdit) {
@@ -239,22 +243,22 @@ private:
         } else {
             SendMessageW(bodyField, EM_SETLIMITTEXT, 0, 0);
         }
-        saveButton = button(L"Сохранить", saveNote);
-        deleteButton = button(L"Удалить", deleteNote);
-        cancelButton = button(L"Отменить", cancelDraft);
-        emptyLabel = control(L"STATIC", L"Загрузка заметок…", SS_NOPREFIX | SS_CENTER | SS_CENTERIMAGE);
+        saveButton = button(localize(strings::save), saveNote);
+        deleteButton = button(localize(strings::deleteNote), deleteNote);
+        cancelButton = button(localize(strings::cancelDraft), cancelDraft);
+        emptyLabel = control(L"STATIC", localize(strings::loading), SS_NOPREFIX | SS_CENTER | SS_CENTERIMAGE);
         emptyHint = control(L"STATIC", L"", SS_NOPREFIX | SS_CENTER);
-        emptyButton = button(L"Создать заметку", firstNote);
-        retryButton = button(L"Повторить", retryLoad);
-        captionButtons = {button(L"Свернуть", minimizeFrame), button(L"Развернуть", maximizeFrame),
-                          button(L"Закрыть", closeFrame)};
+        emptyButton = button(localize(strings::createNote), firstNote);
+        retryButton = button(localize(strings::retry), retryLoad);
+        captionButtons = {button(localize(strings::minimize), minimizeFrame), button(localize(strings::maximize), maximizeFrame),
+                          button(localize(strings::close), closeFrame)};
         for (auto caption : captionButtons) SetWindowSubclass(caption, captionDispatch, 1, 0);
 
         tagPanel = panel(0, false);
         tagField = control(L"EDIT", L"", WS_TABSTOP | ES_AUTOHSCROLL, tagInput, tagPanel);
-        SendMessageW(tagField, EM_SETCUEBANNER, FALSE, reinterpret_cast<LPARAM>(L"Название тега"));
-        cancelTagButton = button(L"Отмена", closeTagEditor, tagPanel);
-        addButton = button(L"Добавить", addTag, tagPanel);
+        SendMessageW(tagField, EM_SETCUEBANNER, FALSE, reinterpret_cast<LPARAM>(localize(strings::tagName)));
+        cancelTagButton = button(localize(strings::cancel), closeTagEditor, tagPanel);
+        addButton = button(localize(strings::add), addTag, tagPanel);
         SendMessageW(titleField, EM_SETLIMITTEXT, 0, 0);
         updateFonts();
         syncFilters();
@@ -366,7 +370,7 @@ private:
         for (size_t i = 0; i < captionButtons.size(); ++i) {
             move(captionButtons[i], captionX + static_cast<int>(i) * captionWidth, 0, captionWidth, px(38));
         }
-        SetWindowTextW(captionButtons[1], IsZoomed(window) ? L"Восстановить" : L"Развернуть");
+        SetWindowTextW(captionButtons[1], localize(IsZoomed(window) ? strings::restore : strings::maximize));
 
         const int emptyX = editorLeft + editorWidth / 2;
         const int emptyY = std::max(px(100), height * 237 / 800);
@@ -489,8 +493,8 @@ private:
         const bool filtered = !filterTags.empty();
         EnableWindow(clearButton, loaded);
         InvalidateRect(clearButton, nullptr, TRUE);
-        SetWindowTextW(listTop, filtered ? L"Фильтр заметок" : L"Все заметки");
-        SetWindowTextW(listHeading, filtered ? L"По тегам" : L"Заметки");
+        SetWindowTextW(listTop, localize(filtered ? strings::filterNotes : strings::allNotes));
+        SetWindowTextW(listHeading, localize(filtered ? strings::byTag : strings::notes));
         ShowWindow(noTagsLabel, loaded && sidebarTags.empty() ? SW_SHOWNA : SW_HIDE);
         ShowWindow(filters, sidebarTags.empty() ? SW_HIDE : SW_SHOWNA);
         for (auto field : {filterHelp, resetButton, filterStrip.window}) ShowWindow(field, filtered ? SW_SHOWNA : SW_HIDE);
@@ -509,15 +513,7 @@ private:
         for (const auto& note : notes) titles.push_back(noteTitle(NoteText(note.text)));
         replaceItems(noteRows, titles);
         selectCurrentRow();
-        const auto count = notes.size();
-        const auto last = count % 10;
-        const auto tens = count % 100;
-        const wchar_t* noun = L" заметок";
-        if (tens < 11 || tens > 14) {
-            if (last == 1) noun = L" заметка";
-            if (last >= 2 && last <= 4) noun = L" заметки";
-        }
-        SetWindowTextW(countLabel, loaded ? (std::to_wstring(count) + noun).c_str() : L"");
+        SetWindowTextW(countLabel, loaded ? localize.noteCount(notes.size()).c_str() : L"");
     }
 
     std::wstring draftText() const {
@@ -566,7 +562,7 @@ private:
         EnableWindow(saveButton, editing && modified && !trim(draftText()).empty());
         EnableWindow(addButton, editing && !tag.empty() && std::ranges::find(draftTags, tag) == draftTags.end());
         EnableWindow(createButton, loaded && !drafting);
-        SetWindowTextW(statusLabel, drafting ? L"Черновик" : modified ? L"Есть изменения" : L"Сохранено");
+        SetWindowTextW(statusLabel, localize(drafting ? strings::draft : modified ? strings::unsavedChanges : strings::saved));
         InvalidateRect(window, &statusIcon, FALSE);
     }
 
@@ -583,10 +579,9 @@ private:
         }
         ShowWindow(deleteButton, editing && !drafting ? SW_SHOWNA : SW_HIDE);
         ShowWindow(cancelButton, drafting ? SW_SHOWNA : SW_HIDE);
-        SetWindowTextW(emptyLabel, !loaded ? L"Не удалось загрузить заметки" :
-                       filterTags.empty() ? L"Пока нет заметок" : L"Заметок с этими тегами нет");
-        SetWindowTextW(emptyHint, filterTags.empty() ? L"Создай первую заметку и добавь к ней теги." :
-                                                    L"Выбери другие теги или сбрось фильтр.");
+        SetWindowTextW(emptyLabel, localize(!loaded ? strings::loadErrorTitle :
+                            filterTags.empty() ? strings::noNotes : strings::noMatchingNotes));
+        SetWindowTextW(emptyHint, localize(filterTags.empty() ? strings::firstNoteHint : strings::noMatchesHint));
         ShowWindow(emptyLabel, editing ? SW_HIDE : SW_SHOWNA);
         ShowWindow(emptyHint, loaded && !editing ? SW_SHOWNA : SW_HIDE);
         ShowWindow(emptyButton, loaded && !editing && filterTags.empty() ? SW_SHOWNA : SW_HIDE);
@@ -613,13 +608,13 @@ private:
 
     bool confirmDiscard() const {
         if (!dirty()) return true;
-        return MessageBoxW(window, L"Отменить несохранённые изменения?", L"Tagnotes",
-                           MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES;
+        return MessageBoxExW(window, localize(strings::discardChanges), L"Tagnotes",
+                             MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2, localize.dialogLanguage()) == IDYES;
     }
 
     void report(const wchar_t* message, const NotesError& error) const {
         const auto details = std::wstring(message) + L"\n\n" + error.message;
-        MessageBoxW(window, details.c_str(), L"Tagnotes", MB_OK | MB_ICONERROR);
+        MessageBoxExW(window, details.c_str(), L"Tagnotes", MB_OK | MB_ICONERROR, localize.dialogLanguage());
     }
 
     void refresh(Tags requested) {
@@ -636,7 +631,7 @@ private:
         } catch (const NotesError& error) {
             syncFilters();
             if (!loaded) syncEditor();
-            report(L"Не удалось загрузить заметки.", error);
+            report(localize(strings::loadFailed), error);
         }
     }
 
@@ -681,7 +676,7 @@ private:
             openPreferred(id);
             syncNotes();
         } catch (const NotesError& error) {
-            report(L"Не удалось сохранить заметку.", error);
+            report(localize(strings::saveFailed), error);
         }
     }
 
@@ -696,7 +691,7 @@ private:
             openNote(notes.empty() ? nullptr : &notes[std::min(index, notes.size() - 1)]);
             syncNotes();
         } catch (const NotesError& error) {
-            report(L"Не удалось удалить заметку.", error);
+            report(localize(strings::deleteFailed), error);
         }
     }
 
@@ -1044,7 +1039,7 @@ private:
         Canvas canvas(dc);
         canvas.box(area, px(12), style::paper, style::lineStrong);
         canvas.box(designRect(15, 49, 254, 37), px(7), style::white, style::accent);
-        style::text(dc, L"Добавить тег", designRect(15, 13, 254, 25), cardFont, style::ink);
+        style::text(dc, localize(strings::addTag), designRect(15, 13, 254, 25), cardFont, style::ink);
     }
 
     static LRESULT CALLBACK panelDispatch(HWND surface, UINT message, WPARAM wParam, LPARAM lParam,
@@ -1117,7 +1112,7 @@ private:
         if (message == WM_INITDIALOG) {
             auto& self = *reinterpret_cast<Workspace*>(lParam);
             SetWindowLongPtrW(dialog, DWLP_USER, lParam);
-            SetWindowTextW(dialog, L"Удалить заметку?");
+            SetWindowTextW(dialog, self.localize(strings::confirmDelete));
             RECT owner{};
             GetClientRect(self.window, &owner);
             MapWindowPoints(self.window, nullptr, reinterpret_cast<POINT*>(&owner), 2);
@@ -1127,8 +1122,8 @@ private:
                          owner.top + (owner.bottom - owner.top - h) / 2 - self.px(24), w, h, SWP_NOACTIVATE);
             const auto shape = CreateRoundRectRgn(0, 0, w + 1, h + 1, self.px(28), self.px(28));
             if (!SetWindowRgn(dialog, shape, TRUE)) DeleteObject(shape);
-            const auto cancel = self.button(L"Отмена", IDCANCEL, dialog);
-            const auto confirm = self.button(L"Удалить", confirmDelete, dialog);
+            const auto cancel = self.button(self.localize(strings::cancel), IDCANCEL, dialog);
+            const auto confirm = self.button(self.localize(strings::deleteNote), confirmDelete, dialog);
             move(cancel, self.px(246), self.px(149), self.px(82), self.px(36));
             move(confirm, self.px(338), self.px(149), self.px(88), self.px(36));
             SendMessageW(dialog, DM_SETDEFID, IDCANCEL, 0);
@@ -1164,10 +1159,10 @@ private:
         canvas.box(bounds, px(14), style::paper, style::lineStrong);
         canvas.box(designRect(21, 22, 43, 43), px(11), style::dangerSoft);
         canvas.icon(Icon::trash, px(32), px(33), px(21), style::danger);
-        style::text(dc, L"Удалить заметку?", designRect(82, 21, 342, 31), dialogFont, style::ink);
-        style::text(dc, L"«" + noteTitle(originalText) + L"» будет удалена.",
+        style::text(dc, localize(strings::confirmDelete), designRect(82, 21, 342, 31), dialogFont, style::ink);
+        style::text(dc, localize.deletionMessage(noteTitle(originalText)),
                     designRect(82, 63, 337, 28), bodySmallFont, style::muted);
-        style::text(dc, L"Восстановить её будет невозможно.", designRect(82, 90, 337, 26), bodySmallFont, style::muted);
+        style::text(dc, localize(strings::irreversibleDelete), designRect(82, 90, 337, 26), bodySmallFont, style::muted);
     }
 
     int resizeBorder(int metric) const {
@@ -1276,7 +1271,7 @@ private:
         case WM_CREATE:
             dpi = GetDpiForWindow(window);
             makeControls();
-            SetWindowTextW(emptyLabel, L"Загрузка заметок…");
+            SetWindowTextW(emptyLabel, localize(strings::loading));
             ShowWindow(retryButton, SW_HIDE);
             PostMessageW(window, loadWorkspace, 0, 0);
             return 0;

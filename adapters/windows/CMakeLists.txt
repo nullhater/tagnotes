@@ -19,7 +19,7 @@ add_compile_definitions(UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WIN
 add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:/W4;/utf-8;/permissive-;/EHsc>")
 
 configure_file("${TAGNOTES_CORE_DIR}/tagnotes.dll" bin/tagnotes.dll COPYONLY)
-add_library(tagnotes_store STATIC NotesStore.cpp)
+add_library(tagnotes_store STATIC NotesStore.cpp WindowsText.cpp)
 target_include_directories(tagnotes_store PRIVATE "${TAGNOTES_CORE_DIR}")
 target_link_libraries(tagnotes_store PUBLIC shell32 ole32 uuid)
 

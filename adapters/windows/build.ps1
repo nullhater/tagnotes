@@ -17,12 +17,12 @@ if (!$cmake) { throw 'Install CMake and the Desktop development with C++ workloa
 
 Push-Location $repo
 try {
-    & (Join-Path $repo 'gradlew.bat') ":core:link${Configuration}SharedMingwX64" --console=plain
+    & (Join-Path $repo 'gradlew.bat') --project-dir $PSScriptRoot "link${Configuration}SharedMingwX64" --console=plain
     if ($LASTEXITCODE -ne 0) { throw 'Kotlin/Native build failed.' }
 
-    $core = Join-Path $repo "core/build/bin/mingwX64/$($Configuration.ToLowerInvariant())Shared"
+    $bridge = Join-Path $PSScriptRoot "build/bin/mingwX64/$($Configuration.ToLowerInvariant())Shared"
     $build = Join-Path $PSScriptRoot "build/$Configuration"
-    & $cmake -S $PSScriptRoot -B $build -A x64 "-DTAGNOTES_CORE_DIR=$core"
+    & $cmake -S $PSScriptRoot -B $build -A x64 "-DTAGNOTES_CORE_DIR=$bridge"
     if ($LASTEXITCODE -ne 0) { throw 'CMake configuration failed.' }
 
     & $cmake --build $build --config $Configuration

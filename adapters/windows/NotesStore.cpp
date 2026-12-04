@@ -1,4 +1,5 @@
 #include "NotesStore.h"
+#include "WindowsText.h"
 
 #include <windows.h>
 #include <shlobj.h>
@@ -12,11 +13,16 @@
 namespace tagnotes {
 namespace {
 
+NotesError windowsFailure(Translation message, DWORD code) {
+    const auto& localize = windowsText();
+    return {std::wstring(localize(message)) + L" " + localize(strings::windowsErrorCode) + L" " + std::to_wstring(code)};
+}
+
 std::string toUtf8(std::wstring_view text) {
     if (text.empty()) return {};
     const int size = static_cast<int>(text.size());
     const int length = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text.data(), size, nullptr, 0, nullptr, nullptr);
-    if (length == 0) throw NotesError{L"Не удалось преобразовать текст Windows в UTF-8."};
+    if (length == 0) throw NotesError{windowsText()(strings::encodeFailed)};
     std::string bytes(length, '\0');
     WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text.data(), size, bytes.data(), length, nullptr, nullptr);
     return bytes;
@@ -26,7 +32,7 @@ std::wstring fromUtf8(std::string_view text) {
     if (text.empty()) return {};
     const int size = static_cast<int>(text.size());
     const int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), size, nullptr, 0);
-    if (length == 0) throw NotesError{L"Ядро вернуло текст с ошибкой кодировки UTF-8."};
+    if (length == 0) throw NotesError{windowsText()(strings::decodeFailed)};
     std::wstring wide(length, L'\0');
     MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), size, wide.data(), length);
     return wide;
@@ -38,7 +44,7 @@ HMODULE loadCore() {
         const HMODULE handle = LoadLibraryExW(L"tagnotes.dll", nullptr,
                                                LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
         if (!handle) {
-            throw NotesError{L"Не удалось загрузить tagnotes.dll рядом с приложением. Код Windows: " + std::to_wstring(GetLastError())};
+            throw windowsFailure(strings::libraryLoadFailed, GetLastError());
         }
         return handle;
     }();
@@ -51,14 +57,14 @@ struct DirectoryLock {
     explicit DirectoryLock(const std::filesystem::path& directory) {
         std::error_code error;
         std::filesystem::create_directories(directory, error);
-        if (error) throw NotesError{L"Не удалось создать папку заметок: " + directory.wstring()};
+        if (error) throw NotesError{std::wstring(windowsText()(strings::createFolderFailed)) + L" " + directory.wstring()};
 
         handle = CreateFileW((directory / L".lock").c_str(), GENERIC_READ, 0, nullptr, OPEN_ALWAYS,
                              FILE_ATTRIBUTE_NORMAL, nullptr);
         if (handle == INVALID_HANDLE_VALUE) {
             const DWORD code = GetLastError();
-            if (code == ERROR_SHARING_VIOLATION) throw NotesError{L"Эта папка заметок уже открыта в другом окне Tagnotes."};
-            throw NotesError{L"Не удалось открыть папку заметок. Код Windows: " + std::to_wstring(code)};
+            if (code == ERROR_SHARING_VIOLATION) throw NotesError{windowsText()(strings::folderInUse)};
+            throw windowsFailure(strings::openFolderFailed, code);
         }
     }
 
@@ -87,7 +93,7 @@ struct KotlinString {
 
 tagnotes_ExportedSymbols& exportedSymbols(HMODULE library) {
     const auto entry = GetProcAddress(library, "tagnotes_symbols");
-    if (!entry) throw NotesError{L"Несовместимая версия tagnotes.dll."};
+    if (!entry) throw NotesError{windowsText()(strings::incompatibleLibrary)};
     // GetProcAddress returns an untyped function pointer. Recover its generated signature.
     return *reinterpret_cast<decltype(&tagnotes_symbols)>(entry)();
 }
@@ -145,7 +151,7 @@ std::filesystem::path userDataDirectory() {
     PWSTR folder = nullptr;
     const HRESULT result = SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &folder);
     const std::unique_ptr<wchar_t, decltype(&CoTaskMemFree)> path(folder, CoTaskMemFree);
-    if (FAILED(result)) throw NotesError{L"Не удалось найти локальную папку данных пользователя."};
+    if (FAILED(result)) throw NotesError{windowsText()(strings::localDataNotFound)};
     return std::filesystem::path(path.get()) / L"Tagnotes";
 }
 

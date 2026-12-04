@@ -69,7 +69,7 @@ flowchart BT
 
 - The [Kotlin core](core/src/commonMain/kotlin/io/github/nullhater/tagnotes) defines the domain and use cases. Use cases implement inbound ports, which `TagNotesApi` calls.
 - The [macOS adapter](adapters/macos/Tagnotes) owns the UI state and supplies the local data directory via `AppDataDirectoryPort`. Its `NotesStore` actor serializes calls to Kotlin through the API exported by `tagnotes.framework`.
-- The [Windows adapter](adapters/windows) uses native Win32 controls. Its `NotesStore` calls the `mingwX64` DLL through the generated C header. The Kotlin bridge converts DTOs and storage errors for the C++ caller.
+- The [Windows adapter](adapters/windows) uses native Win32 controls. Its `NotesStore` calls the `mingwX64` DLL through the generated C header. The adapter's [Kotlin bridge](adapters/windows/src/mingwMain/kotlin/io/github/nullhater/tagnotes/windows/WindowsNotes.kt) converts DTOs and storage errors for the C++ caller.
 - The [file adapters](core/src/commonMain/kotlin/io/github/nullhater/tagnotes/storage) implement the outbound storage ports. They store note text and the tag index in separate files.
 
 Tag filtering is an example of behavior shared through the core. A note matches **any** selected tag. The core merges and deduplicates matching IDs, then sorts them and selects the requested page before reading the note bodies.
@@ -107,9 +107,11 @@ From the repository root in PowerShell, run:
 .\adapters\windows\build\Release\bin\Tagnotes.exe
 ```
 
-The script builds the Kotlin/Native DLL and the C++ client. `-Test` runs the Windows integration test through the generated C API. Use `-Configuration Debug` for a debug build. Keep `Tagnotes.exe` and `tagnotes.dll` in the same directory.
+The script uses the repository's Gradle wrapper to run the [standalone Windows build](adapters/windows/build.gradle.kts). That build compiles the shared `core/src/commonMain/kotlin` sources and the Windows bridge into `tagnotes.dll`. The script then builds the C++ client with CMake. `-Test` runs the Windows integration test through the generated C API. Use `-Configuration Debug` for a debug build. Keep `Tagnotes.exe` and `tagnotes.dll` in the same directory.
 
 The Windows app stores notes in `%LOCALAPPDATA%\Tagnotes\notes\<id>.txt` and the tag index in `%LOCALAPPDATA%\Tagnotes\tags.json`. Click individual tags to toggle the filter. Use **Ctrl+N** to create a note and **Ctrl+S** to save it.
+
+The Windows app uses Russian when Russian is the Windows display language. English is the default for all other display languages. Restart Tagnotes after changing the Windows display language.
 
 The Windows workspace follows the [Pencil mockup](design/Tagnotes.pen). The window controls share the top row with the editor toolbar, and its free space can be used to drag the window. The executable embeds Inter 4.1 from the [official release](https://github.com/rsms/inter/releases/tag/v4.1) under the [SIL Open Font License](adapters/windows/fonts/LICENSE.txt).
 

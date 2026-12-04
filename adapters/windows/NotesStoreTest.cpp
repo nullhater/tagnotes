@@ -1,4 +1,5 @@
 #include "NotesStore.h"
+#include "WindowsText.h"
 
 #include <windows.h>
 
@@ -9,6 +10,22 @@ namespace {
 
 void check(bool condition, const char* message) {
     if (!condition) throw std::runtime_error(message);
+}
+
+void exerciseLocalization() {
+    const tagnotes::WindowsText english(MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_US));
+    const tagnotes::WindowsText russian(MAKELANGID(LANG_RUSSIAN, SUBLANG_DEFAULT));
+    const tagnotes::WindowsText fallback(MAKELANGID(LANG_GERMAN, SUBLANG_DEFAULT));
+    check(std::wstring_view(english(tagnotes::strings::newNote)) == L"New note", "English display language");
+    check(std::wstring_view(russian(tagnotes::strings::newNote)) == L"Новая заметка", "Russian display language");
+    check(std::wstring_view(fallback(tagnotes::strings::newNote)) == L"New note", "unsupported language falls back to English");
+    check(fallback.dialogLanguage() == english.dialogLanguage(), "native dialog uses the fallback language");
+    check(english.noteCount(0) == L"0 notes" && english.noteCount(1) == L"1 note", "English singular and plural");
+    check(russian.noteCount(1) == L"1 заметка" && russian.noteCount(2) == L"2 заметки" &&
+          russian.noteCount(11) == L"11 заметок" && russian.noteCount(21) == L"21 заметка" &&
+          russian.noteCount(24) == L"24 заметки", "Russian note count forms");
+    check(english.deletionMessage(L"{Ideas}") == L"“{Ideas}” will be deleted.", "format preserves literal note title");
+    check(russian.deletionMessage(L"Планы") == L"«Планы» будет удалена.", "Russian deletion message");
 }
 
 struct TestDirectory {
@@ -65,6 +82,7 @@ void exerciseStore(const std::filesystem::path& directory) {
 
 int main() {
     try {
+        exerciseLocalization();
         const TestDirectory directory;
         exerciseStore(directory.path);
         return 0;
